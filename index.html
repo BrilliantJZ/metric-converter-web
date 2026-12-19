@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E1114">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Converter">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Metric converter</title>
+<meta name="claude:search" content="A touch-friendly imperial and metric converter for phone and desktop browsers. Type feet, inches and a fraction into separate boxes and see millimetres, centimetres or metres update live, convert metric back to feet and inches, or work out area from length and width. Saved conversions build a history list you can tap to edit, with light and dark workshop themes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#05070A;font:16px/1.4 Inter,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;display:grid;place-items:center}
+body.light{background:#C9CED6}
+.app{--bg:#0E1114;--side:#161A20;--panel:#1A1F26;--key:#262D36;--key2:#2D3846;--key3:#3B4A5E;--thumb:#3B4A5E;--warn:#3A2E1A;--warnInk:#F5C46A;--ink:#F2F4F7;--sub:#C9D1DB;--mute:#9AA4B2;--line:#262D36;--fld:#0E1114;--fldLine:#2A313A;--acc:#F5A524;--accT:#F5A524;--accInk:#14110A;--blue:#6CB6FF;--edit:#1E2A38;--err:#FF9B8A;--off:#3A3426;--offInk:#8C7A55;--keyLine:transparent;--th:66px}
+/* light mode = high-contrast 'Bold & crisp' (Jason, Dec 19) */
+.app.light{--bg:#E4E7EB;--side:#FFFFFF;--panel:#FFFFFF;--key:#FFFFFF;--key2:#D9DEE5;--key3:#C3CBD6;--thumb:#6B7280;--warn:#FDE3B0;--warnInk:#5C3500;--ink:#000000;--sub:#111827;--mute:#374151;--line:#9CA3AF;--fld:#F1F3F5;--fldLine:#6B7280;--acc:#F5A524;--accT:#9A3F00;--accInk:#14110A;--blue:#0B4CC2;--edit:#DCE8FB;--err:#B91C1C;--off:#EDE6D6;--offInk:#8C7A55;--keyLine:#6B7280}
+.app{position:relative;width:100vw;height:100vh;height:100dvh;max-width:1360px;max-height:900px;display:flex;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@media (min-width:1400px),(min-height:940px) and (min-width:900px){.app{border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.35)}}
+button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+
+/* history */
+aside{width:clamp(260px,30vw,380px);flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.hhead{height:56px;flex:none;padding:0 10px 0 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line)}
+.hhead b{font-size:18px}.hhead span{font-size:13px;color:var(--mute);margin-left:8px}
+.hb{display:flex;gap:6px}
+.gear,.close{width:44px;height:44px;border-radius:10px;background:var(--panel);border:1px solid var(--keyLine);display:grid;place-items:center;color:var(--ink)}
+.close{display:none}
+.list{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@supports not selector(::-webkit-scrollbar){.list{scrollbar-color:var(--thumb) var(--bg)}}
+.list::-webkit-scrollbar{width:16px}
+.list::-webkit-scrollbar-track{background:var(--bg)}
+.list::-webkit-scrollbar-thumb{background:var(--thumb);border-radius:10px;border:4px solid var(--bg);min-height:56px}
+.rw{display:flex;align-items:center;border-bottom:1px solid var(--line)}.rw.on{background:var(--edit);box-shadow:inset 3px 0 0 var(--blue)}
+.del{flex:none;width:44px;height:44px;margin-right:6px;border-radius:50%;background:transparent;color:var(--err);display:grid;place-items:center}
+.del:active{background:var(--warn)}
+.row{flex:1;display:flex;align-items:baseline;gap:10px;padding:12px 14px;background:transparent;text-align:left}
+.row:active{background:var(--edit)}
+.row .eq{flex:1;display:flex;flex-wrap:wrap;align-items:baseline;font-size:clamp(20px,2vw,24px);line-height:1.35;font-weight:700}.row .eq span{white-space:nowrap}.row .im{color:var(--accT)}.row .me{color:var(--blue)}
+.row .op{color:var(--mute);margin:0 4px}
+.fr{white-space:nowrap}.fr sup,.fr sub{font-size:.68em;line-height:0}.fr sup{vertical-align:.5em}.fr sub{vertical-align:-.12em}.fr i{font-style:normal;margin:0 -.06em}
+.empty{padding:24px 16px;color:var(--mute);font-size:15px}
+
+/* calculator */
+section{flex:1;padding:12px 14px;display:flex;flex-direction:column;gap:8px;container:sec/inline-size}
+.bar{display:flex;gap:6px;flex:none}
+.seg{display:flex;gap:6px}
+#modes{flex:4}#urow{flex:3;display:flex;gap:6px}#units{flex:3}
+.bar button{flex:1 1 0;height:var(--th);border-radius:10px;background:var(--key);border:1px solid var(--keyLine);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0 6px;white-space:nowrap}
+.bar .t1{font-size:clamp(16px,2.6cqi,24px);font-weight:700}
+#units button{font-size:clamp(17px,2.6cqi,21px);font-weight:700}
+.bar button.on{background:var(--edit);border:2px solid var(--acc);box-shadow:inset 0 -5px 0 var(--acc)}
+.app.metric #modes button.on,#units button.on.mu{border-color:var(--blue);box-shadow:inset 0 -5px 0 var(--blue)}
+.u-o{color:var(--accT)}.u-b{color:var(--blue)}
+#hopen{display:none;flex:1.3 1 0;gap:6px;font-size:16px;font-weight:700}
+#count2{min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--key3);font-size:13px;display:grid;place-items:center}
+#count2:empty{display:none}
+.bar #fs{flex:0 0 var(--th);min-width:40px;padding:0}.bar #fs[hidden]{display:none}
+@container sec (max-width:640px){
+  .bar{flex-direction:column}
+  #modes,#urow{flex:none}
+}
+
+.disp{flex:none;background:var(--panel);border:1px solid var(--keyLine);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;container-type:inline-size}
+.lbl{font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--mute)}
+.fcol{display:flex;flex-direction:column;gap:4px}
+.fld{height:60px;flex:1;width:100%;border-radius:10px;background:var(--fld);border:2px solid var(--fldLine);color:var(--sub);font-size:32px;font-weight:600;text-align:center;padding:0 6px;overflow:hidden;white-space:nowrap}
+.fld.on{border-color:var(--acc);color:var(--ink)}.fld.miss{border-style:dashed;border-color:var(--err);color:var(--err)}
+.fld.wide{text-align:left;padding:0 14px}
+.area{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:end}
+.area .fld.wide{font-size:24px;padding:0 10px}
+/* the feet / inches / fraction rows shrink as one piece to fit the width (1 unit = 1px at full size) */
+#impF,#areaI{--u:min(1.25px,calc(100cqi / 500))}
+.wr{display:flex;align-items:center;gap:calc(8*var(--u));height:calc(74*var(--u))}
+.wr .fld{flex:none;height:calc(66*var(--u));font-size:calc(34*var(--u));border-radius:calc(10*var(--u));padding:0}
+.fld.ft{width:calc(160*var(--u))}.fld.in{width:calc(96*var(--u))}
+.fs{position:relative;flex:none;width:calc(156*var(--u));height:calc(74*var(--u))}
+.wr .fld.nu,.wr .fld.de{position:absolute;width:calc(64*var(--u));height:calc(42*var(--u));font-size:calc(24*var(--u));border-radius:calc(8*var(--u))}
+.fld.nu{left:0;top:0}.fld.de{right:0;bottom:0}
+.sl{position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);font-size:calc(58*var(--u));font-weight:300;color:var(--mute);line-height:1}
+.sym{font-size:calc(40*var(--u));font-weight:600;color:var(--mute);line-height:1}
+.wr.sm{height:calc(56*var(--u))}.wr.sm .fld{height:calc(54*var(--u));font-size:calc(28*var(--u))}.wr.sm .fld.ft{width:calc(130*var(--u))}.wr.sm .fld.in{width:calc(80*var(--u))}
+.wr.sm .fs{width:calc(130*var(--u));height:calc(56*var(--u))}.wr.sm .fld.nu,.wr.sm .fld.de{width:calc(54*var(--u));height:calc(32*var(--u));font-size:calc(20*var(--u))}.wr.sm .sl{font-size:calc(44*var(--u))}.wr.sm .sym{font-size:calc(30*var(--u))}
+.ast{display:flex;flex-direction:column;gap:6px}
+.app.am .disp{gap:4px;padding:8px 12px}.app.am .res{height:30px}
+.arow2{display:flex;align-items:center;gap:calc(8*var(--u))}
+.rl{width:calc(70*var(--u));flex:none;font-size:max(11px,calc(13*var(--u)));font-weight:600;color:var(--mute);text-align:right}
+.fld .hl{background:var(--acc);color:var(--accInk);border-radius:4px;padding:0 3px}
+.fld .ph{font-size:max(12px,calc(15*var(--u,1px)));color:var(--mute);font-weight:500}
+.x{font-size:24px;color:var(--mute);padding-bottom:10px}
+.m2{font-size:clamp(15px,4.4cqi,21px);font-weight:700;color:var(--blue);white-space:nowrap}.f2{font-size:clamp(15px,4.4cqi,21px);font-weight:700;color:var(--accT);white-space:nowrap}
+.res{height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.res .v{font-size:clamp(22px,6.6cqi,32px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.res .eqs{color:var(--mute)}.res .ri{color:var(--accT)}.res .rm{color:var(--blue)}
+.app.metric .fld.on{border-color:var(--blue)}
+.app.metric .fld .hl{background:var(--blue);color:var(--bg)}
+.hint{font-size:13px;font-weight:600;color:var(--err);white-space:nowrap}
+.pill{height:36px;padding:0 10px;border-radius:8px;background:var(--key);border:1px solid var(--keyLine);font-size:13px;font-weight:600;white-space:nowrap;flex:none}
+.pad{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:7px}
+.k{border-radius:10px;background:var(--key);border:1px solid var(--keyLine);font-size:clamp(20px,4cqi,26px);font-weight:600;display:grid;place-items:center}
+.k:active{filter:brightness(1.25)}.app.light .k:active{filter:brightness(.9)}
+.k.w{background:var(--warn);color:var(--warnInk)}.k.s{background:var(--key2);font-size:17px}
+.bot{flex:none;height:64px;display:grid;grid-template-columns:1fr 1.4fr 2fr;gap:7px}
+.k.nx{background:var(--key3)}
+.k.save{background:var(--acc);color:var(--accInk);border-color:var(--acc)}.k.save.off{background:var(--off);color:var(--offInk);border-color:var(--off);cursor:not-allowed}
+
+/* settings */
+.sheet{position:absolute;inset:0;z-index:10;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:12px}
+.sheet.open{display:flex}
+.card{width:min(520px,100%);max-height:100%;overflow:auto;background:var(--panel);color:var(--ink);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 40px rgba(0,0,0,.4);border:1px solid var(--line)}
+.card h2{margin:0;font-size:22px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.set span{font-size:16px;font-weight:600}
+.card .seg{background:var(--bg);padding:3px;border-radius:10px;border:1px solid var(--keyLine);gap:4px}
+.card .seg button{height:44px;padding:0 14px;border-radius:8px;font-size:15px;font-weight:600;background:transparent;color:var(--mute)}
+.card .seg button.on{background:var(--acc);color:var(--accInk)}
+.card .done{height:50px;border-radius:10px;background:var(--acc);color:var(--accInk);font-size:17px;font-weight:700}
+.danger{height:44px;padding:0 14px;border-radius:8px;background:var(--warn);color:var(--warnInk);font-weight:600}
+
+/* light mode weights */
+.app.light .k{font-weight:800}
+.app.light .k,.app.light .fld,.app.light .bar button{border-width:2px}
+.app.light .row .eq,.app.light .fld,.app.light .bar .t1,.app.light #units button,.app.light #hopen{font-weight:800}
+.app.light .lbl,.app.light .rl,.app.light .hhead span{color:var(--mute);font-weight:700}
+.app.light .bar button.on{border:3px solid var(--accT);box-shadow:inset 0 -6px 0 var(--accT)}
+.app.light.metric #modes button.on,.app.light #units button.on.mu{border-color:var(--blue);box-shadow:inset 0 -6px 0 var(--blue)}
+.app.light .fld.on{border:3px solid var(--accT)}.app.light.metric .fld.on{border-color:var(--blue)}
+.app.light .fld .hl{background:var(--accT);color:#FFFFFF}.app.light.metric .fld .hl{background:var(--blue)}
+
+/* phones and narrow windows: calculator fills the screen, history slides over it */
+@media (max-width:639px),(max-width:899px) and (orientation:portrait),(max-height:460px) and (orientation:landscape){
+  .app{--th:52px;max-width:none;max-height:none}
+  section{padding:10px}
+  aside{position:absolute;inset:0;z-index:5;width:auto;border:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);transform:translateX(-102%);transition:transform .22s ease;visibility:hidden}
+  .app.hopen aside{transform:none;visibility:visible}
+  .close{display:grid}
+  #hopen{display:flex}
+  .fld{height:52px}.fld.wide{font-size:28px}
+  .bot{height:58px}
+  .pad{gap:6px}
+}
+/* short screens (phone held sideways) */
+@media (max-height:560px){
+  .app{--th:42px}
+  .bar{flex-direction:row}#modes{flex:4}#urow{flex:3}
+  section{padding:6px 10px;gap:5px}
+  .bar .t1,#units button{font-size:16px}
+  .disp{padding:6px 10px;gap:4px}
+  #impF,#areaI{--u:min(.7px,calc(100cqi / 500))}
+  .fld{height:44px}.fld.wide{font-size:24px}
+  .res{height:32px}.res .v{font-size:24px}
+  .app.am .res{height:26px}
+  .pad{gap:5px}.k{font-size:20px}
+  .bot{height:46px}
+  .hhead{height:48px}
+}
+/* phone held sideways: number entry on the left, keypad on the right, so the keys keep a usable height */
+@media (max-height:460px) and (orientation:landscape){
+  .app{--th:40px}
+  section{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"bar bar" "disp pad" "bot pad";gap:6px 8px;padding:6px 10px}
+  .bar{grid-area:bar;flex-direction:row}#modes{flex:4}#urow{flex:3.8}
+  .bar .t1,#units button,#hopen{font-size:15px}
+  .disp{grid-area:disp;justify-content:center;padding:6px 10px;gap:4px}
+  .pad{grid-area:pad;gap:5px}
+  .bot{grid-area:bot;height:48px}
+  #impF,#areaI{--u:min(1px,calc(100cqi / 500))}
+  .fld{height:46px}.fld.wide{font-size:24px}
+  .res{height:34px}.res .v{font-size:clamp(20px,7cqi,28px)}
+  .k{font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){aside{transition:none}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside id="hist" aria-label="History">
+    <div class="hhead"><div><b>History</b><span id="count"></span></div><div class="hb"><button class="gear" id="gear" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button><button class="close" id="hclose" aria-label="Back to calculator"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button></div></div>
+    <div class="list" id="list"></div>
+  </aside>
+  <section>
+    <div class="bar">
+      <div class="seg" id="modes"></div>
+      <div id="urow"><div class="seg" id="units"></div><button id="hopen" aria-label="Show history">History <span id="count2"></span></button><button id="fs" aria-label="Full screen" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg></button></div>
+    </div>
+    <div class="disp">
+      <div id="impF"><div class="wr"><button class="fld" data-c="ft" data-f="0"></button><span class="sym">'-</span><button class="fld" data-c="in" data-f="1"></button><span class="fs"><button class="fld" data-c="nu" data-f="2"></button><span class="sl">/</span><button class="fld" data-c="de" data-f="3"></button></span><span class="sym">"</span></div></div>
+      <div id="areaI" class="ast"><div class="arow2"><span class="rl">Length</span><div class="wr sm"><button class="fld" data-c="ft" data-f="0"></button><span class="sym">'-</span><button class="fld" data-c="in" data-f="1"></button><span class="fs"><button class="fld" data-c="nu" data-f="2"></button><span class="sl">/</span><button class="fld" data-c="de" data-f="3"></button></span><span class="sym">"</span></div></div><div class="arow2"><span class="rl">× Width</span><div class="wr sm"><button class="fld" data-c="ft" data-f="4"></button><span class="sym">'-</span><button class="fld" data-c="in" data-f="5"></button><span class="fs"><button class="fld" data-c="nu" data-f="6"></button><span class="sl">/</span><button class="fld" data-c="de" data-f="7"></button></span><span class="sym">"</span></div></div></div>
+      <div class="area" id="areaM">
+        <div class="fcol"><span class="lbl" id="lenName"></span><button class="fld wide" data-f="0"></button></div>
+        <span class="x">×</span>
+        <div class="fcol"><span class="lbl" id="widName"></span><button class="fld wide" data-f="1"></button></div>
+      </div>
+      <div class="fcol" id="acF"><span class="lbl" id="acName"></span><button class="fld wide" data-f="0" id="acBox"></button></div>
+      <div class="fcol" id="metF"><span class="lbl" id="unitName"></span><button class="fld wide" data-f="0" id="metBox"></button></div>
+      <div class="res"><span class="v" id="result"></span><span id="extra" style="display:flex;gap:6px;align-items:center"></span></div>
+    </div>
+    <div class="pad" id="pad">
+      <button class="k" data-k="7">7</button><button class="k" data-k="8">8</button><button class="k" data-k="9">9</button>
+      <button class="k w" data-k="back" style="grid-row:span 2;font-size:26px" aria-label="Backspace">⌫</button>
+      <button class="k" data-k="4">4</button><button class="k" data-k="5">5</button><button class="k" data-k="6">6</button>
+      <button class="k" data-k="1">1</button><button class="k" data-k="2">2</button><button class="k" data-k="3">3</button>
+      <button class="k w" data-k="clear" style="font-size:17px">Clear</button>
+      <button class="k" data-k="0" style="grid-column:span 2">0</button><button class="k" data-k=".">.</button>
+      <button class="k s" data-k="new">New</button>
+    </div>
+    <div class="bot">
+      <button class="k s" data-k="prev" aria-label="Previous field"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg></button>
+      <button class="k nx" data-k="next" aria-label="Next field"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+      <button class="k save" data-k="save" id="save" style="font-size:22px">Save</button>
+    </div>
+  </section>
+  <div class="sheet" id="sheet">
+    <div class="card" role="dialog" aria-label="Settings">
+      <h2>Settings</h2>
+      <div class="set"><span>Theme</span><div class="seg big" id="themes"><button data-t="light">Light</button><button data-t="dark">Dark</button></div></div>
+      <div class="set"><span>Start-up unit</span><div class="seg big" id="defU"><button data-d="mm">mm</button><button data-d="cm">cm</button><button data-d="m">m</button></div></div>
+      <div class="set"><span>Round to nearest</span><div class="seg big" id="precs"><button data-p="4">1/4</button><button data-p="8">1/8</button><button data-p="16">1/16</button><button data-p="32">1/32</button></div></div>
+      <div class="set"><span>History</span><button class="danger" id="wipe">Clear all history</button></div>
+      <button class="done" id="done">Done</button>
+    </div>
+  </div>
+</div>
+<script>
+{
+const KEY = 'conv-web-v1';
+const E8 = () => ['','','','','','','',''];
+let S = { mode:'imp', unit:'mm', aUnit:'ft', prec:16, theme:'dark', defUnit:'mm', active:0, f:['','','',''], met:'', a:E8(), am:['',''], ac:'', acUnit:'ft2', editing:null, nextId:1, history:[], settings:false, hist:false };
+try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) Object.assign(S, saved, { settings:false, hist:false }); } catch (e) {}
+S.a = S.a || E8(); S.am = S.am || ['','']; S.aUnit = (S.aUnit && S.aUnit!=='mm') ? S.aUnit : 'ft'; S.ac = S.ac || ''; S.acUnit = S.acUnit || 'ft2';
+const hot = window.claude?.hot;
+// same breakpoint as the CSS: below it the history becomes a full-screen panel
+const stacked = matchMedia('(max-width:639px),(max-width:899px) and (orientation:portrait),(max-height:460px) and (orientation:landscape)');
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const $ = (id) => document.getElementById(id);
+const sv = (d) => '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+const ICON = {
+  ruler: sv('<rect x="2" y="7" width="20" height="10" rx="1.5"></rect><path d="M6 7v4M10 7v3M14 7v4M18 7v3"></path>'),
+  tape: sv('<circle cx="10" cy="12" r="7"></circle><circle cx="10" cy="12" r="2.5"></circle><path d="M17 14h5v5h-3"></path>'),
+  area: sv('<rect x="6" y="6" width="14" height="14" rx="1"></rect><path d="M6 2.5h14M2.5 6v14"></path>'),
+  conv: sv('<rect x="2" y="3" width="9" height="9" rx="1"></rect><rect x="13" y="12" width="9" height="9" rx="1"></rect><path d="M14 6h5l-2-2M10 18H5l2 2"></path>')
+};
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const frac = (t) => esc(t).replace(/(\d+)\/(\d+)/g, '<span class="fr"><sup>$1</sup><i>⁄</i><sub>$2</sub></span>');
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+const mmPer = (u) => ({ mm:1, cm:10, m:1000 }[u]);
+const num = (t) => (t===''||t==='.') ? null : parseFloat(t);
+const fmtMet = (inch) => (inch*25.4/mmPer(S.unit)).toFixed(2)+' '+S.unit;
+const parts = (inch) => { const p=S.prec, t=Math.round(inch*p), ft=Math.floor(t/(12*p)), r=t-ft*12*p, w=Math.floor(r/p); let n=r-w*p, d=p; const g=gcd(n,d)||1; return { ft, w, n:n/g, d:d/g }; };
+const fmtImp = (inch) => { const { ft, w, n, d } = parts(inch), fr = n ? ' '+n+'/'+d : ''; return ft ? ft+"'-"+w+fr+'"' : ((w || !n) ? w : '')+fr+'"'; };
+const fracDone = (f) => f[2]!=='' && f[3]!=='' && +f[3] > 0;
+const fracPartial = (f) => (f[2]==='') !== (f[3]==='') || (f[3]!=='' && !(+f[3] > 0));
+const impVal = (f) => (f[0]!=='' || f[1]!=='' || fracDone(f)) ? (+f[0]||0)*12 + (+f[1]||0) + (fracDone(f) ? +f[2]/+f[3] : 0) : null;
+const impLabel = (f) => { const fr = fracDone(f) ? ' '+f[2]+'/'+f[3] : ''; return f[0]!=='' ? f[0]+"'-"+(f[1]||'0')+fr+'"' : (f[1]!=='' ? f[1] : '')+fr+'"'; };
+const value = () => S.mode==='imp' ? impVal(S.f) : S.mode==='met' ? (num(S.met)==null ? null : num(S.met)*mmPer(S.unit)/25.4) : null;
+// area: length and width in inches, plus whether a fraction is half-typed
+const area = () => {
+  if (S.aUnit==='ft') { const L = S.a.slice(0,4), W = S.a.slice(4);
+    return { L:impVal(L), W:impVal(W), partial: fracPartial(L) || fracPartial(W),
+      miss: [0,1].flatMap(k => fracPartial(k?W:L) ? [2,3].filter(i => S.a[k*4+i]==='').map(i => k*4+i) : []) }; }
+  const c = (t) => num(t)==null ? null : num(t)*mmPer(S.aUnit)/25.4;
+  return { L:c(S.am[0]), W:c(S.am[1]), partial:false, miss:[] };
+};
+const n2 = (x) => x.toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const AC = { ft2:{ k:0.09290304, t:'ft²', name:'SQUARE FEET' }, m2:{ k:1, t:'m²', name:'SQUARE METRES' }, cm2:{ k:0.0001, t:'cm²', name:'SQUARE CENTIMETRES' } };
+// area converter: the big answer is the other system (ft² gives m², metric gives ft²), the small one the remaining unit
+const acOut = () => { const v = num(S.ac); if (v==null) return null; const m2 = v*AC[S.acUnit].k;
+  const all = { ft2:m2/0.09290304, m2, cm2:m2*10000 };
+  const [big, small] = S.acUnit==='ft2' ? ['m2','cm2'] : S.acUnit==='m2' ? ['ft2','cm2'] : ['ft2','m2'];
+  return { big:n2(all[big])+' '+AC[big].t, bigImp: big==='ft2', small:n2(all[small])+' '+AC[small].t, smallImp: small==='ft2' }; };
+// area stays in the units typed: ft·in gives ft², mm gives mm², and so on
+const areaText = (A) => S.aUnit==='ft' ? n2(A.L*A.W/144)+' ft²' : n2(num(S.am[0])*num(S.am[1]))+' '+S.aUnit+'²';
+const areaOther = (A) => S.aUnit==='ft' ? '<span class="m2">'+n2(A.L*A.W*0.00064516)+' m²</span>' : '<span class="f2">'+n2(A.L*A.W/144)+' ft²</span>';
+const cfg = () => S.mode==='imp' ? { k:'f', n:4, fr:i => i>=2 } : S.mode==='met' ? { k:'met', n:1, fr:() => false } : S.mode==='aconv' ? { k:'ac', n:1, fr:() => false }
+  : S.aUnit==='ft' ? { k:'a', n:8, fr:i => i%4>=2 } : { k:'am', n:2, fr:() => false };
+const set = (o) => { Object.assign(S, o); persist(); render(); };
+const blank = () => ({ f:['','','',''], met:'', a:E8(), am:['',''], ac:'', active:0, sel:false, editing:null });
+
+function render() {
+  const mode = S.mode, imp = mode==='imp', isArea = mode==='area', val = value();
+  const A = isArea ? area() : null;
+  const partial = imp ? fracPartial(S.f) : isArea ? A.partial : false;
+  const ok = isArea ? (A.L!=null && A.W!=null) : mode==='aconv' ? num(S.ac)!=null : val!=null;
+  const canSave = ok && !partial;
+  $('app').classList.toggle('light', S.theme==='light');
+  $('app').classList.toggle('hc1', S.theme==='light');
+  const metricIn = S.mode==='met' || (S.mode==='area' && S.aUnit!=='ft') || (S.mode==='aconv' && S.acUnit!=='ft2');
+  $('app').classList.toggle('metric', metricIn);
+  document.body.classList.toggle('light', S.theme==='light');
+  const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = S.theme==='light' ? '#E4E7EB' : '#0E1114';
+  $('app').classList.toggle('hopen', S.hist);
+  $('modes').innerHTML = [
+    ['imp', ICON.ruler, 'Feet to metric', '<span class="u-o">ft</span> → <span class="u-b">m</span>'],
+    ['met', ICON.tape, 'Metric to feet', '<span class="u-b">m</span> → <span class="u-o">ft</span>'],
+    ['area', ICON.area, 'Area, length times width', 'L × W'],
+    ['aconv', ICON.conv, 'Convert area', '<span class="u-o">ft²</span> ⇄ <span class="u-b">m²</span>']
+  ].map(([m, ic, lb, t1]) => '<button data-mode="'+m+'" aria-label="'+lb+'"'+(m===S.mode?' class="on"':'')+'><span class="t1">'+t1+'</span></button>').join('');
+  $('app').classList.toggle('am', isArea && S.aUnit==='ft');
+  document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.mode===mode));
+  const show = (b, v, i, ph) => { if (v!=='') { if (S.active===i && S.sel) b.innerHTML = '<span class="hl">'+esc(v)+'</span>'; else b.textContent = v; } else if (S.active===i) b.textContent = '|'; else b.innerHTML = '<span class="ph">'+(ph||'–')+'</span>'; };
+  const isAc = mode==='aconv';
+  const opts = isArea ? [['ft','ft·in'],['cm','cm'],['m','m']] : isAc ? [['ft2','ft²'],['m2','m²'],['cm2','cm²']] : [['mm','mm'],['cm','cm'],['m','m']];
+  const u = isArea ? S.aUnit : isAc ? S.acUnit : S.unit;
+  $('units').innerHTML = opts.map(([v, t]) => '<button data-u="'+v+'" class="'+(v===u?'on ':'')+(v.startsWith('ft')?'':'mu')+'"><span class="'+(v.startsWith('ft')?'u-o':'u-b')+'">'+t+'</span></button>').join('');
+  $('acF').style.display = isAc ? '' : 'none'; $('acName').textContent = AC[S.acUnit].name;
+  show($('acBox'), S.ac, 0); $('acBox').className = 'fld wide on';
+  document.querySelectorAll('#themes button').forEach(b => b.classList.toggle('on', b.dataset.t===S.theme));
+  document.querySelectorAll('#defU button').forEach(b => b.classList.toggle('on', b.dataset.d===S.defUnit));
+  document.querySelectorAll('#precs button').forEach(b => b.classList.toggle('on', +b.dataset.p===S.prec));
+  $('impF').style.display = imp ? '' : 'none'; $('metF').style.display = mode==='met' ? '' : 'none';
+  $('areaI').style.display = isArea && S.aUnit==='ft' ? '' : 'none'; $('areaM').style.display = isArea && S.aUnit!=='ft' ? '' : 'none';
+  const UN = { mm:'MILLIMETRES', cm:'CENTIMETRES', m:'METRES' };
+  $('unitName').textContent = UN[S.unit];
+  if (isArea && S.aUnit!=='ft') { $('lenName').textContent = 'LENGTH ('+S.aUnit+')'; $('widName').textContent = 'WIDTH ('+S.aUnit+')'; }
+  document.querySelectorAll('#impF .fld').forEach(b => { const i=+b.dataset.f; show(b, S.f[i], i, ['ft','in','',''][i]);
+    b.className = 'fld '+b.dataset.c + (S.active===i ? ' on' : (partial && i>=2 && S.f[i]==='' ? ' miss' : '')); });
+  document.querySelectorAll('#areaI .fld').forEach(b => { const i=+b.dataset.f; show(b, S.a[i], i, ['ft','in','',''][i%4]);
+    b.className = 'fld '+b.dataset.c + (S.active===i ? ' on' : (A && A.miss.includes(i) ? ' miss' : '')); });
+  document.querySelectorAll('#areaM .fld').forEach(b => { const i=+b.dataset.f; show(b, S.am[i], i); b.className = 'fld wide' + (S.active===i ? ' on' : ''); });
+  show($('metBox'), S.met, 0); $('metBox').className = 'fld wide on';
+  let res = '—', extra = '';
+  // colour rule: imperial is orange, metric is blue, everywhere
+  let resImp = !metricIn;
+  if (isArea) { if (ok) { res = areaText(A); extra = areaOther(A); } }
+  else if (isAc) { const o = acOut(); if (o) { res = o.big; resImp = o.bigImp; extra = '<span class="'+(o.smallImp?'f2':'m2')+'">'+o.small+'</span>'; } }
+  else { resImp = !imp; if (val!=null) res = imp ? esc(fmtMet(val)) : frac(fmtImp(val)); }
+  $('result').innerHTML = '<span class="eqs">=</span> <span class="'+(res==='—' ? 'eqs' : resImp ? 'ri' : 'rm')+'">' + res + '</span>';
+  $('extra').innerHTML = (partial ? '<span class="hint">finish the fraction</span>' : extra) +
+    (mode==='met' ? '<button class="pill" id="precBtn">nearest 1/'+S.prec+'</button>' : '');
+  $('save').classList.toggle('off', !canSave);
+  $('count').textContent = S.history.length + ' saved';
+  $('count2').textContent = S.history.length ? String(S.history.length) : '';
+  // the selected row gets a round X to delete it
+  const wrap = (h, inner) => '<div class="rw'+(h.id===S.editing?' on':'')+'">'+inner+(h.id===S.editing ? '<button class="del" data-del="'+h.id+'" aria-label="Delete this entry"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg></button>' : '')+'</div>';
+  $('list').innerHTML = S.history.length ? S.history.map(h => {
+    const on = h.id===S.editing ? ' on' : '';
+    if (h.dir==='aconv') { const im = h.sys==='ft2'; return wrap(h, '<button class="row" data-id="'+h.id+'"><span class="eq"><span class="'+(im?'im':'me')+'">'+esc(h.from)+'</span><span class="op">=</span><span class="'+(im?'me':'im')+'">'+esc(h.to)+'</span></span></button>'); }
+    if (h.dir==='area') return wrap(h, '<button class="row" data-id="'+h.id+'"><span class="eq"><span class="'+(h.sys==='ft'?'im':'me')+'">'+frac(h.from)+'</span><span class="op">=</span><span class="'+(h.sys==='ft'?'im':'me')+'">'+esc(h.to)+'</span></span></button>');
+    const [a, b] = h.dir==='imp' ? ['im','me'] : ['me','im'];
+    return wrap(h, '<button class="row" data-id="'+h.id+'"><span class="eq"><span class="'+a+'">'+frac(h.from)+'</span><span class="op">=</span><span class="'+b+'">'+frac(h.to)+'</span></span></button>');
+  }).join('') : '<div class="empty">Nothing saved yet. Type a measurement and tap Save.</div>';
+  $('sheet').classList.toggle('open', S.settings);
+  hot?.snapshot?.(() => S);
+}
+
+function key(k) {
+  const c = cfg(), one = c.k==='met' || c.k==='ac', cur = one ? S[c.k] : S[c.k][S.active];
+  const put = (v) => { if (one) set({ [c.k]:v, sel:false }); else { const arr = S[c.k].slice(); arr[S.active] = v; set({ [c.k]:arr, sel:false }); } };
+  const base = S.sel ? '' : cur;
+  if (/^[0-9.]$/.test(k)) {
+    if (k==='.' && (base.includes('.') || c.fr(S.active))) return;
+    if (base.length >= 7 || /\.\d{2}$/.test(base)) return; put(base + k);
+  } else if (k==='back') { if (cur!=='') put(base.slice(0,-1)); else if (S.active>0) set({ active:S.active-1 }); }
+  else if (k==='clear' || k==='new') set(blank());
+  else if (k==='prev') set({ active:Math.max(0, S.active-1), sel:true });
+  else if (k==='next') set({ active:Math.min(c.n-1, S.active+1), sel:true });
+  else if (k==='save') {
+    let e;
+    if (S.mode==='aconv') {
+      const o = acOut(); if (!o) return;
+      e = { dir:'aconv', sys:S.acUnit, ac:S.ac, from:S.ac+' '+AC[S.acUnit].t, to:o.big };
+    } else if (S.mode==='area') {
+      const A = area(); if (A.partial) return set({ active:A.miss[0] }); if (A.L==null || A.W==null) return;
+      e = { dir:'area', sys:S.aUnit, a:S.a.slice(), am:S.am.slice(),
+        from: S.aUnit==='ft' ? impLabel(S.a.slice(0,4))+' × '+impLabel(S.a.slice(4)) : S.am[0]+' × '+S.am[1]+' '+S.aUnit,
+        to: areaText(A) };
+    } else {
+      const imp = S.mode==='imp', val = value();
+      if (imp && fracPartial(S.f)) return set({ active: S.f[2]==='' ? 2 : 3 });
+      if (val==null) return;
+      e = { dir:S.mode, f:S.f.slice(), met:S.met, unit:S.unit, inches:val,
+        from: imp ? impLabel(S.f) : S.met+' '+S.unit, to: imp ? fmtMet(val) : fmtImp(val) };
+    }
+    if (S.editing!=null) set(Object.assign({ history: S.history.map(h => h.id===S.editing ? Object.assign({ id:h.id }, e) : h) }, blank()));
+    else set(Object.assign({ history: [Object.assign({ id:S.nextId }, e), ...S.history], nextId:S.nextId+1 }, blank()));
+  }
+}
+
+$('app').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.k) return key(b.dataset.k);
+  if (b.dataset.f) return set({ active:+b.dataset.f, sel:true });
+  if (b.dataset.mode && b.dataset.mode!==S.mode) {
+    const val = value(), to = b.dataset.mode;
+    if (to==='area' || S.mode==='area' || to==='aconv' || S.mode==='aconv') return set({ mode:to, active:0, editing:null });
+    if (to==='imp') { const p = val==null ? null : parts(val);
+      return set({ mode:'imp', active:0, editing:null, f: p ? [p.ft?String(p.ft):'', String(p.w), p.n?String(p.n):'', p.n?String(p.d):''] : ['','','',''] }); }
+    return set({ mode:'met', active:0, editing:null, met: val==null ? '' : String(+(val*25.4/mmPer(S.unit)).toFixed(2)) });
+  }
+  if (b.dataset.u) return S.mode==='area' ? set({ aUnit:b.dataset.u, active:0 }) : S.mode==='aconv' ? set({ acUnit:b.dataset.u }) : set({ unit:b.dataset.u });
+  if (b.dataset.del) return set(Object.assign({ history: S.history.filter(x => x.id!==+b.dataset.del) }, blank()));
+  if (b.dataset.id) { const h = S.history.find(x => x.id===+b.dataset.id); if (!h) return;
+    // on a phone the history covers the calculator, so close it once a row is picked
+    if (S.hist && stacked.matches) S.hist = false;
+    if (h.dir==='aconv') return set({ mode:'aconv', acUnit:h.sys, ac:h.ac, active:0, sel:true, editing:h.id });
+    if (h.dir==='area') return set({ mode:'area', aUnit:h.sys, a:h.a.slice(), am:h.am.slice(), active:0, sel:true, editing:h.id });
+    return set({ mode:h.dir, unit:h.unit, f:h.f.slice(), met:h.met, active:0, sel:true, editing:h.id }); }
+  if (b.id==='precBtn') return set({ prec: { 4:8, 8:16, 16:32, 32:4 }[S.prec] });
+  if (b.id==='gear') return set({ settings:true });
+  if (b.id==='hopen') return set({ hist:true });
+  if (b.id==='fs') return toggleFs();
+  if (b.id==='hclose') return set({ hist:false });
+  if (b.id==='done') return set({ settings:false });
+  if (b.dataset.t) return set({ theme:b.dataset.t });
+  if (b.dataset.d) return set({ defUnit:b.dataset.d, unit:b.dataset.d });
+  if (b.dataset.p) return set({ prec:+b.dataset.p });
+  if (b.id==='wipe') return set({ history:[], editing:null });
+});
+$('sheet').addEventListener('click', (ev) => { if (ev.target.id==='sheet') set({ settings:false }); });
+document.addEventListener('keydown', (ev) => {
+  if (S.settings) { if (ev.key==='Escape') set({ settings:false }); return; }
+  if (S.hist && stacked.matches && ev.key==='Escape') return set({ hist:false });
+  const m = { Backspace:'back', Enter:'save', Tab:ev.shiftKey?'prev':'next', ArrowRight:'next', ArrowLeft:'prev', Escape:'new' }[ev.key];
+  if (/^[0-9.]$/.test(ev.key)) { ev.preventDefault(); key(ev.key); }
+  else if (m && !(ev.target.closest && ev.target.closest('button') && ev.key==='Enter')) { ev.preventDefault(); key(m); }
+});
+
+// full screen where the browser allows it (Android, computers, iPad; not iPhone)
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const toggleFs = () => { const d = document, r = d.documentElement;
+  try { const p = fsEl() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (r.requestFullscreen || r.webkitRequestFullscreen).call(r); p?.catch?.(() => {}); } catch (e) {} };
+// no full-screen button when it's already running as a home-screen app
+const installed = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
+if (!installed && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('fs').hidden = false;
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+const start = (d) => { if (d && d.history) Object.assign(S, d, { settings:false }); persist(); render(); };
+stacked.addEventListener?.('change', render);
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
