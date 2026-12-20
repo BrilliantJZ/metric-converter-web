@@ -253,7 +253,10 @@ const frac = (t) => esc(t).replace(/(\d+)\/(\d+)/g, '<span class="fr"><sup>$1</s
 const gcd = (a, b) => b ? gcd(b, a % b) : a;
 const mmPer = (u) => ({ mm:1, cm:10, m:1000 }[u]);
 const num = (t) => (t===''||t==='.') ? null : parseFloat(t);
-const fmtMet = (inch) => (inch*25.4/mmPer(S.unit)).toFixed(2)+' '+S.unit;
+// round to 2 decimals so exact halves go up (3.175 -> 3.18) despite floating-point error
+const r2 = (x) => { const a = Math.abs(x), v = Number(Math.round(Number(a.toPrecision(12)) + 'e2') + 'e-2'); return x < 0 ? -v : v; };
+const fx2 = (x) => r2(x).toFixed(2);
+const fmtMet = (inch) => fx2(inch*25.4/mmPer(S.unit))+' '+S.unit;
 const parts = (inch) => { const p=S.prec, t=Math.round(inch*p), ft=Math.floor(t/(12*p)), r=t-ft*12*p, w=Math.floor(r/p); let n=r-w*p, d=p; const g=gcd(n,d)||1; return { ft, w, n:n/g, d:d/g }; };
 const fmtImp = (inch) => { const { ft, w, n, d } = parts(inch), fr = n ? ' '+n+'/'+d : ''; return ft ? ft+"'-"+w+fr+'"' : ((w || !n) ? w : '')+fr+'"'; };
 const fracDone = (f) => f[2]!=='' && f[3]!=='' && +f[3] > 0;
@@ -269,7 +272,7 @@ const area = () => {
   const c = (t) => num(t)==null ? null : num(t)*mmPer(S.aUnit)/25.4;
   return { L:c(S.am[0]), W:c(S.am[1]), partial:false, miss:[] };
 };
-const n2 = (x) => x.toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const n2 = (x) => r2(x).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
 const AC = { ft2:{ k:0.09290304, t:'ft²', name:'SQUARE FEET' }, m2:{ k:1, t:'m²', name:'SQUARE METRES' }, cm2:{ k:0.0001, t:'cm²', name:'SQUARE CENTIMETRES' } };
 // area converter: the big answer is the other system (ft² gives m², metric gives ft²), the small one the remaining unit
 const acOut = () => { const v = num(S.ac); if (v==null) return null; const m2 = v*AC[S.acUnit].k;
@@ -393,7 +396,7 @@ $('app').addEventListener('click', (ev) => {
     if (to==='area' || S.mode==='area' || to==='aconv' || S.mode==='aconv') return set({ mode:to, active:0, editing:null });
     if (to==='imp') { const p = val==null ? null : parts(val);
       return set({ mode:'imp', active:0, editing:null, f: p ? [p.ft?String(p.ft):'', String(p.w), p.n?String(p.n):'', p.n?String(p.d):''] : ['','','',''] }); }
-    return set({ mode:'met', active:0, editing:null, met: val==null ? '' : String(+(val*25.4/mmPer(S.unit)).toFixed(2)) });
+    return set({ mode:'met', active:0, editing:null, met: val==null ? '' : String(r2(val*25.4/mmPer(S.unit))) });
   }
   if (b.dataset.u) return S.mode==='area' ? set({ aUnit:b.dataset.u, active:0 }) : S.mode==='aconv' ? set({ acUnit:b.dataset.u }) : set({ unit:b.dataset.u });
   if (b.dataset.del) return set(Object.assign({ history: S.history.filter(x => x.id!==+b.dataset.del) }, blank()));

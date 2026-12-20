@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app so it opens without signal.
 // Bump VERSION whenever the site changes so phones pick up the new files.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'converter-' + VERSION;
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png'];
 
